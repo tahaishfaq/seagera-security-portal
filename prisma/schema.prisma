@@ -1,0 +1,627 @@
+// Seagera Security Portal — Phase 2 domain schema + Auth.js adapter tables.
+// See PROJECT-CONTEXT.md for business rules.
+
+generator client {
+  provider = "prisma-client"
+  output   = "./generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// --- Auth.js / NextAuth (Prisma adapter) — required for adapter + DB sessions if enabled ---
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// --- Application ---
+
+enum UserRole {
+  ADMIN
+  TECHNICIAN
+  CUSTOMER
+}
+
+enum UserStatus {
+  ACTIVE
+  INVITED
+  DISABLED
+}
+
+enum UserLocale {
+  en
+  sv
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+
+  passwordHash String?
+  role           UserRole   @default(CUSTOMER)
+  status         UserStatus @default(ACTIVE)
+  locale         UserLocale @default(en)
+  customerId     String?
+
+  accounts  Account[]
+  sessions  Session[]
+  customer  Customer? @relation("UserCustomerAccount", fields: [customerId], references: [id])
+
+  createdCustomers Customer[] @relation("CustomerCreatedBy")
+  createdLeads     Lead[]     @relation("LeadCreatedBy")
+
+  ticketsAssigned Ticket[] @relation("TicketAssignedTo")
+  ticketsCreated  Ticket[] @relation("TicketCreatedBy")
+
+  bookingsAsTechnician Booking[] @relation("BookingTechnician")
+  bookingsCreated      Booking[] @relation("BookingCreatedBy")
+
+  serviceReportsAsTechnician ServiceReport[] @relation("ServiceReportTechnician")
+
+  documentsCreated Document[] @relation("DocumentCreatedBy")
+  contractsCreated Contract[] @relation("ContractCreatedBy")
+
+  ticketReplies       TicketReply[]
+  ticketInternalNotes TicketInternalNote[]
+  timelineEntries     CommunicationTimeline[] @relation("TimelineCreatedBy")
+  notifications       Notification[]
+  auditLogs           AuditLog[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([role])
+  @@index([status])
+  @@index([customerId])
+}
+
+enum CustomerStatus {
+  LEAD
+  ACTIVE
+  CLOSED
+  SUSPENDED
+}
+
+enum SystemType {
+  ALARM
+  CAMERA
+  ALARM_AND_CAMERA
+}
+
+model Customer {
+  id                             String         @id @default(cuid())
+  customerNumber                 String         @unique
+  companyName                    String
+  contactPerson                  String
+  email                          String
+  phone                          String
+  address                        String
+  city                           String
+  postalCode                     String
+  country                        String         @default("Sweden")
+  systemType                     SystemType
+  monitoringCenterCustomerNumber String?
+  monitoringCenterPartner        String?
+  patrolCompany                  String?
+  status                         CustomerStatus
+  lastServiceDate                DateTime?
+  nextServiceDate                DateTime?
+  serviceIntervalMonths          Int?
+  internalNotes                  String?        @db.Text
+
+  createdById String?
+  createdBy   User?   @relation("CustomerCreatedBy", fields: [createdById], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  portalUsers User[] @relation("UserCustomerAccount")
+
+  contacts              CustomerContact[]
+  convertedLeads        Lead[]                 @relation("LeadConvertedCustomer")
+  tickets               Ticket[]
+  bookings              Booking[]
+  serviceReports        ServiceReport[]
+  documents             Document[]
+  contracts             Contract[]
+  inboxMessages         InboxMessage[]
+  communicationTimeline CommunicationTimeline[]
+
+  @@index([customerNumber])
+  @@index([email])
+  @@index([status])
+  @@index([systemType])
+}
+
+model CustomerContact {
+  id         String   @id @default(cuid())
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  name       String
+  email      String?
+  phone      String?
+  roleTitle  String?
+  isPrimary  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([customerId])
+}
+
+enum LeadSource {
+  WEBSITE
+  MANUAL
+  EMAIL
+  PHONE
+  DRIVING
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  INTERESTED
+  MEETING_BOOKED
+  OFFER_SENT
+  WON
+  LOST
+  DO_NOT_CONTACT
+}
+
+model Lead {
+  id                   String     @id @default(cuid())
+  companyName          String
+  contactPerson        String
+  email                String
+  phone                String?
+  address              String?
+  source               LeadSource
+  note                 String?    @db.Text
+  photoUrl             String?
+  followUpDate         DateTime?
+  status               LeadStatus
+  convertedCustomerId String?
+  convertedCustomer   Customer? @relation("LeadConvertedCustomer", fields: [convertedCustomerId], references: [id])
+
+  createdById String?
+  createdBy   User?   @relation("LeadCreatedBy", fields: [createdById], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tickets        Ticket[]
+  bookings       Booking[]
+  contracts      Contract[]
+  inboxMessages  InboxMessage[]
+  timeline       CommunicationTimeline[]
+
+  @@index([email])
+  @@index([status])
+  @@index([source])
+  @@index([followUpDate])
+}
+
+enum TicketSource {
+  PORTAL
+  EMAIL
+  ADMIN
+  MONITORING_CENTER
+  PATROL_COMPANY
+  WEBSITE
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum TicketStatus {
+  NEW
+  OPEN
+  WAITING_FOR_CUSTOMER
+  ASSIGNED_TO_TECHNICIAN
+  ESCALATED_TO_ADMIN
+  RESOLVED
+  CLOSED
+}
+
+model Ticket {
+  id          String         @id @default(cuid())
+  ticketNumber String        @unique
+  customerId  String?
+  customer    Customer?      @relation(fields: [customerId], references: [id])
+  leadId      String?
+  lead        Lead?          @relation(fields: [leadId], references: [id])
+  subject     String
+  description String         @db.Text
+  source      TicketSource
+  priority    TicketPriority
+  status      TicketStatus
+
+  assignedToId String?
+  assignedTo   User?   @relation("TicketAssignedTo", fields: [assignedToId], references: [id])
+  createdById  String?
+  createdBy    User?   @relation("TicketCreatedBy", fields: [createdById], references: [id])
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  closedAt  DateTime?
+
+  replies        TicketReply[]
+  internalNotes  TicketInternalNote[]
+  bookings       Booking[]
+  documents      Document[]
+  inboxMessages  InboxMessage[]
+  timeline       CommunicationTimeline[]
+
+  @@index([ticketNumber])
+  @@index([status])
+  @@index([priority])
+  @@index([customerId])
+  @@index([assignedToId])
+  @@index([leadId])
+}
+
+enum ReplyVisibility {
+  PUBLIC
+  INTERNAL
+}
+
+enum ReplyAs {
+  ADMIN
+  SUPPORT
+  TECHNICIAN
+}
+
+model TicketReply {
+  id         String          @id @default(cuid())
+  ticketId   String
+  ticket     Ticket          @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  authorId   String
+  author     User            @relation(fields: [authorId], references: [id])
+  body       String          @db.Text
+  visibility ReplyVisibility
+  replyAs    ReplyAs
+  createdAt  DateTime        @default(now())
+
+  @@index([ticketId])
+  @@index([authorId])
+}
+
+model TicketInternalNote {
+  id        String   @id @default(cuid())
+  ticketId  String
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id])
+  note      String   @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([ticketId])
+  @@index([authorId])
+}
+
+enum BookingType {
+  NEW_CUSTOMER_PRESENTATION
+  INSTALLATION
+  SERVICE_VISIT
+  MAINTENANCE
+  MEETING
+  EMERGENCY_VISIT
+  FOLLOW_UP
+}
+
+enum BookingStatus {
+  SCHEDULED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+model Booking {
+  id               String        @id @default(cuid())
+  bookingNumber    String        @unique
+  customerId       String?
+  customer         Customer?     @relation(fields: [customerId], references: [id])
+  leadId           String?
+  lead             Lead?         @relation(fields: [leadId], references: [id])
+  relatedTicketId  String?
+  relatedTicket    Ticket?       @relation(fields: [relatedTicketId], references: [id])
+  bookingType      BookingType
+  date             DateTime      @db.Date
+  startTime        String
+  endTime          String
+  assignedTechnicianId String?
+  assignedTechnician   User?     @relation("BookingTechnician", fields: [assignedTechnicianId], references: [id])
+  address          String
+  notes            String?       @db.Text
+  status           BookingStatus
+
+  createdById String?
+  createdBy   User?   @relation("BookingCreatedBy", fields: [createdById], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  serviceReports ServiceReport[]
+  documents      Document[]
+
+  @@index([customerId])
+  @@index([assignedTechnicianId])
+  @@index([date])
+  @@index([status])
+  @@index([leadId])
+}
+
+enum ServiceReportStatus {
+  DRAFT
+  COMPLETED
+  SENT_TO_CUSTOMER
+  STORED_ONLY
+}
+
+model ServiceReport {
+  id               String              @id @default(cuid())
+  reportNumber     String              @unique
+  customerId       String
+  customer         Customer            @relation(fields: [customerId], references: [id])
+  bookingId        String?
+  booking          Booking?            @relation(fields: [bookingId], references: [id])
+  technicianId     String?
+  technician       User?               @relation("ServiceReportTechnician", fields: [technicianId], references: [id])
+  serviceDate      DateTime            @db.Date
+  systemType       SystemType
+  checklistData    Json
+  faultsFound      String?             @db.Text
+  actionsPerformed String              @db.Text
+  partsReplaced    String?             @db.Text
+  technicianNotes  String?             @db.Text
+  customerNotes    String?             @db.Text
+  sendToCustomer   Boolean             @default(false)
+  storeOnly        Boolean             @default(true)
+  pdfUrl           String?
+  status           ServiceReportStatus
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  documents Document[]
+
+  @@index([customerId])
+  @@index([technicianId])
+  @@index([status])
+  @@index([serviceDate])
+}
+
+enum DocumentType {
+  CONTRACT
+  SIGNED_CONTRACT
+  OFFER
+  SERVICE_REPORT
+  INSTALLATION_REGISTRATION
+  MONITORING_CENTER_PDF
+  PATROL_EMAIL
+  MANUAL_PDF
+  CUSTOMER_UPLOAD
+  EMAIL_ATTACHMENT
+  INTERNAL_FILE
+}
+
+enum DocumentVisibility {
+  INTERNAL_ONLY
+  CUSTOMER_VISIBLE
+}
+
+model Document {
+  id                    String             @id @default(cuid())
+  customerId            String?
+  customer              Customer?          @relation(fields: [customerId], references: [id])
+  title                 String
+  type                  DocumentType
+  visibility            DocumentVisibility
+  fileUrl               String?
+  relatedTicketId       String?
+  relatedTicket         Ticket?            @relation(fields: [relatedTicketId], references: [id])
+  relatedBookingId      String?
+  relatedBooking        Booking?           @relation(fields: [relatedBookingId], references: [id])
+  relatedServiceReportId String?
+  relatedServiceReport  ServiceReport?     @relation(fields: [relatedServiceReportId], references: [id])
+
+  createdById String?
+  createdBy   User?   @relation("DocumentCreatedBy", fields: [createdById], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([customerId])
+  @@index([visibility])
+  @@index([type])
+}
+
+enum InboxMailbox {
+  INFO
+  SUPPORT
+  VOICEMAIL
+  PATROL_REPORTS
+  MONITORING_CENTER
+  PERSONAL
+}
+
+enum InboxMessageStatus {
+  UNREAD
+  READ
+  LINKED
+  CONVERTED_TO_TICKET
+  CONVERTED_TO_LEAD
+  ARCHIVED
+}
+
+model InboxMessage {
+  id         String              @id @default(cuid())
+  mailbox    InboxMailbox
+  fromEmail  String
+  fromName   String?
+  toEmail    String
+  subject    String
+  body       String              @db.Text
+  status     InboxMessageStatus
+  customerId String?
+  customer   Customer?           @relation(fields: [customerId], references: [id])
+  leadId     String?
+  lead       Lead?               @relation(fields: [leadId], references: [id])
+  ticketId   String?
+  ticket     Ticket?             @relation(fields: [ticketId], references: [id])
+  receivedAt DateTime
+  createdAt  DateTime            @default(now())
+
+  @@index([fromEmail])
+  @@index([status])
+  @@index([mailbox])
+}
+
+enum ContractStatus {
+  DRAFT
+  SENT
+  VIEWED
+  SIGNED
+  DECLINED
+  EXPIRED
+  CANCELLED
+}
+
+model Contract {
+  id                 String          @id @default(cuid())
+  customerId         String?
+  customer           Customer?       @relation(fields: [customerId], references: [id])
+  leadId             String?
+  lead               Lead?           @relation(fields: [leadId], references: [id])
+  title              String
+  status             ContractStatus
+  contentHtml        String?         @db.Text
+  pdfUrl             String?
+  signerName         String?
+  signerEmail        String?
+  signatureTimestamp DateTime?
+  signatureIp        String?
+  signatureUserAgent String?         @db.Text
+
+  createdById String?
+  createdBy   User?   @relation("ContractCreatedBy", fields: [createdById], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([customerId])
+  @@index([status])
+}
+
+enum CommunicationTimelineType {
+  EMAIL_RECEIVED
+  EMAIL_SENT
+  TICKET_CREATED
+  TICKET_REPLIED
+  BOOKING_CREATED
+  SERVICE_REPORT_CREATED
+  DOCUMENT_UPLOADED
+  CONTRACT_SENT
+  CONTRACT_SIGNED
+  NOTE_ADDED
+}
+
+model CommunicationTimeline {
+  id          String                     @id @default(cuid())
+  customerId  String?
+  customer    Customer?                  @relation(fields: [customerId], references: [id])
+  leadId      String?
+  lead        Lead?                      @relation(fields: [leadId], references: [id])
+  ticketId    String?
+  ticket      Ticket?                    @relation(fields: [ticketId], references: [id])
+  type        CommunicationTimelineType
+  title       String
+  description String?                    @db.Text
+  metadata    Json?
+
+  createdById String?
+  createdBy   User?   @relation("TimelineCreatedBy", fields: [createdById], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@index([customerId])
+  @@index([leadId])
+  @@index([ticketId])
+  @@index([createdAt])
+}
+
+model Notification {
+  id     String    @id @default(cuid())
+  userId String
+  user   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title  String
+  body   String    @db.Text
+  type   String
+  readAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([readAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id])
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  ipAddress  String?
+  userAgent  String?  @db.Text
+
+  createdAt DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([userId])
+  @@index([createdAt])
+}

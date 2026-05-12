@@ -1,0 +1,50 @@
+{
+  "shell": {
+    "admin": "Admin",
+    "portal": "Customer portal",
+    "technician": "Technician"
+  },
+  "nav": {
+    "admin": {
+      "dashboard": "Dashboard",
+      "customers": "Customers",
+      "leads": "Leads",
+      "inbox": "Inbox",
+      "tickets": "Tickets",
+      "bookings": "Bookings",
+      "serviceReports": "Service reports",
+      "documents": "Documents",
+      "contracts": "Contracts",
+      "settings": "Settings"
+    },
+    "technician": {
+      "dashboard": "Dashboard",
+      "bookings": "My bookings",
+      "tickets": "My tickets",
+      "serviceReports": "Service reports",
+      "settings": "Settings"
+    },
+    "portal": {
+      "dashboard": "Overview",
+      "tickets": "My tickets",
+      "newTicket": "New ticket",
+      "bookings": "Scheduled visits",
+      "serviceHistory": "Service history",
+      "documents": "Documents",
+      "settings": "Settings"
+    }
+  },
+  "settings": {
+    "pageTitle": "Settings",
+    "intro": "Manage your account preferences.",
+    "languageSection": "Language",
+    "languageDescription": "Choose the interface language. This applies to your account on every device until you change it again.",
+    "languageLabel": "Display language",
+    "languageEnglish": "English",
+    "languageSwedish": "Swedish",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Preferences saved.",
+    "error": "Could not save preferences. Try again."
+  }
+}

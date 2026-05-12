@@ -1,0 +1,46 @@
+---
+description: Seagera Security Portal — stack, JS-only, routing, and security guardrails
+alwaysApply: true
+---
+
+# Seagera Security Portal
+
+Full product scope, phases, and file layout: **@PROJECT-CONTEXT.md** (keep it updated when contracts change).
+
+## Next.js 16
+
+- App Router only. Before changing routing, `auth()`, or data APIs, read **`node_modules/next/dist/docs/`** and heed deprecations. See repo **AGENTS.md**.
+
+## JavaScript only
+
+- Use **`.js` / `.jsx`** for app code (`app/`, `components/`, `lib/`, `store/`, `validations/`, `types/` as JS modules, `constants/`, API routes, actions).
+- Do **not** add `.ts` / `.tsx` application source. Do not migrate the app to TypeScript.
+- Do **not** add root **`tsconfig.json`** — use **`jsconfig.json`** for `@/*` paths only. Root `tsconfig.json` makes Next.js 16 assume TypeScript and auto-install/reconfigure tooling on `next dev`.
+
+## Routing protection
+
+- Use root **`proxy.js`** for redirects and role-based route access.
+- Do **not** add **`middleware.js`** (or `middleware.ts`).
+
+## Stack (do / don’t)
+
+- **Do:** Prisma + PostgreSQL, NextAuth (Auth.js style; `lib/auth.js` exports `auth`, `handlers`, `signIn`, `signOut`), Formik + Yup, Axios from **`/lib/axios.js`** in client components, Zustand in **`/store`** (UI + mirrored session only), Tailwind 4 + shadcn/ui, date-fns, bcryptjs or argon2.
+- **Don’t:** Supabase, Firebase, MongoDB, Clerk, Better Auth, React Hook Form, Zod, Redux, tRPC, GraphQL, Express, Pages Router, accounting/invoicing/inventory modules.
+
+## UI: shadcn (`components/ui`)
+
+- **Always** use installed shadcn primitives from **`@/components/ui/*`** for interactive and structural UI (e.g. `Button`, `Card`, `Dialog`, `Table`, `Tabs`, `Select`, `DropdownMenu`, `Sheet`, `Sonner`, `Badge`, `Input`, `Label`, `Skeleton`, etc.).
+- **Do not** hand-roll duplicate primitives in feature folders when a shadcn component already exists (avoid one-off styled `<button>`, `<div class="rounded-2xl border...">` “cards”, ad-hoc modals, etc.).
+- Compose screens in **`/components/<domain>/`** (and `app/`) by **importing and combining** `@/components/ui` pieces + Tailwind layout only where needed.
+- **Exception:** Do **not** use shadcn’s **`form`** block — it is React Hook Form–based. Use **Formik + Yup** wired to `@/components/ui/input`, `label`, `select`, `checkbox`, `button`, etc.
+- New shared primitives belong in **`components/ui/`** only if added via the shadcn CLI (or the same patterns as existing shadcn files), not as random one-offs elsewhere.
+
+## Security
+
+- **NextAuth session / `auth()` on the server** is the source of truth. Zustand must not be the only auth check.
+- Enforce **permissions in API routes, server actions, and queries** — not only in `proxy.js`.
+- Never return **`passwordHash`** to clients.
+
+## Scope
+
+- Custom **operations** platform (CRM, tickets, bookings, service reports, documents, portals). **Not** an ERP or generic admin template.

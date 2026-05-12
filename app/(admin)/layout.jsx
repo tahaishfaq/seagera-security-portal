@@ -1,0 +1,24 @@
+import { AppShell } from "@/components/layout/AppShell";
+import { ProtectedShell } from "@/components/layout/ProtectedShell";
+import { ADMIN_NAV } from "@/constants/navigation";
+import { auth } from "@/lib/auth";
+import { getTranslator, normalizeLocale } from "@/lib/i18n";
+
+export default async function AdminLayout({ children }) {
+  const session = await auth();
+  const locale = normalizeLocale(session?.user?.locale);
+  const t = getTranslator(locale);
+  const nav = ADMIN_NAV.map(({ href, icon, labelKey }) => ({
+    href,
+    icon,
+    label: t(labelKey),
+  }));
+
+  return (
+    <ProtectedShell>
+      <AppShell title={t("shell.admin")} nav={nav}>
+        {children}
+      </AppShell>
+    </ProtectedShell>
+  );
+}

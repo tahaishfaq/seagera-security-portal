@@ -1,0 +1,50 @@
+{
+  "shell": {
+    "admin": "Admin",
+    "portal": "Kundportal",
+    "technician": "Tekniker"
+  },
+  "nav": {
+    "admin": {
+      "dashboard": "Översikt",
+      "customers": "Kunder",
+      "leads": "Leads",
+      "inbox": "Inkorg",
+      "tickets": "Ärenden",
+      "bookings": "Bokningar",
+      "serviceReports": "Servicerapporter",
+      "documents": "Dokument",
+      "contracts": "Avtal",
+      "settings": "Inställningar"
+    },
+    "technician": {
+      "dashboard": "Översikt",
+      "bookings": "Mina bokningar",
+      "tickets": "Mina ärenden",
+      "serviceReports": "Servicerapporter",
+      "settings": "Inställningar"
+    },
+    "portal": {
+      "dashboard": "Översikt",
+      "tickets": "Mina ärenden",
+      "newTicket": "Nytt ärende",
+      "bookings": "Bokade besök",
+      "serviceHistory": "Servicehistorik",
+      "documents": "Dokument",
+      "settings": "Inställningar"
+    }
+  },
+  "settings": {
+    "pageTitle": "Inställningar",
+    "intro": "Hantera dina kontoinställningar.",
+    "languageSection": "Språk",
+    "languageDescription": "Välj språk för gränssnittet. Valet gäller ditt konto på alla enheter tills du ändrar det igen.",
+    "languageLabel": "Visningsspråk",
+    "languageEnglish": "Engelska",
+    "languageSwedish": "Svenska",
+    "save": "Spara",
+    "saving": "Sparar…",
+    "saved": "Inställningarna har sparats.",
+    "error": "Kunde inte spara inställningarna. Försök igen."
+  }
+}
