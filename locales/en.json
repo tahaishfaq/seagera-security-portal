@@ -2,7 +2,14 @@
   "shell": {
     "admin": "Admin",
     "portal": "Customer portal",
-    "technician": "Technician"
+    "technician": "Technician",
+    "welcomeBack": "Welcome back",
+    "welcomeBackWithName": "Welcome back, {name}",
+    "role": {
+      "admin": "Administrator",
+      "technician": "Technician",
+      "customer": "Customer"
+    }
   },
   "nav": {
     "admin": {
@@ -33,6 +40,24 @@
       "documents": "Documents",
       "settings": "Settings"
     }
+  },
+  "auth": {
+    "loginTitle": "Welcome back",
+    "loginSubtitle": "Sign in to your workspace. Administrators, technicians, and customers use the same login.",
+    "emailLabel": "Email",
+    "emailPlaceholder": "Enter your email",
+    "passwordLabel": "Password",
+    "passwordPlaceholder": "Enter your password",
+    "forgotPassword": "Forgot password?",
+    "signIn": "Sign in",
+    "signingIn": "Signing in…",
+    "invalidCredentials": "Invalid email or password.",
+    "sessionError": "Could not load session. Try again.",
+    "languageEnglish": "English",
+    "languageSwedish": "Swedish",
+    "languageSwitch": "Language",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
   },
   "settings": {
     "pageTitle": "Settings",

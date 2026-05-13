@@ -2,7 +2,14 @@
   "shell": {
     "admin": "Admin",
     "portal": "Kundportal",
-    "technician": "Tekniker"
+    "technician": "Tekniker",
+    "welcomeBack": "Välkommen tillbaka",
+    "welcomeBackWithName": "Välkommen tillbaka, {name}",
+    "role": {
+      "admin": "Administratör",
+      "technician": "Tekniker",
+      "customer": "Kund"
+    }
   },
   "nav": {
     "admin": {
@@ -33,6 +40,24 @@
       "documents": "Dokument",
       "settings": "Inställningar"
     }
+  },
+  "auth": {
+    "loginTitle": "Välkommen tillbaka",
+    "loginSubtitle": "Logga in i din arbetsyta. Administratörer, tekniker och kunder använder samma inloggning.",
+    "emailLabel": "E-post",
+    "emailPlaceholder": "Ange din e-postadress",
+    "passwordLabel": "Lösenord",
+    "passwordPlaceholder": "Ange ditt lösenord",
+    "forgotPassword": "Glömt lösenordet?",
+    "signIn": "Logga in",
+    "signingIn": "Loggar in…",
+    "invalidCredentials": "Ogiltig e-post eller lösenord.",
+    "sessionError": "Kunde inte läsa sessionen. Försök igen.",
+    "languageEnglish": "Engelska",
+    "languageSwedish": "Svenska",
+    "languageSwitch": "Språk",
+    "showPassword": "Visa lösenord",
+    "hidePassword": "Dölj lösenord"
   },
   "settings": {
     "pageTitle": "Inställningar",

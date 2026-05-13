@@ -2,6 +2,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { ProtectedShell } from "@/components/layout/ProtectedShell";
 import { TECHNICIAN_NAV } from "@/constants/navigation";
 import { auth } from "@/lib/auth";
+import { buildShellTopbarCopy } from "@/lib/shell-greeting";
 import { getTranslator, normalizeLocale } from "@/lib/i18n";
 
 export default async function TechnicianLayout({ children }) {
@@ -13,10 +14,20 @@ export default async function TechnicianLayout({ children }) {
     icon,
     label: t(labelKey),
   }));
+  const { greetingPrimary, greetingSecondary, userRoleLabel } = buildShellTopbarCopy(
+    t,
+    session?.user ?? null,
+    locale,
+  );
 
   return (
     <ProtectedShell>
-      <AppShell title={t("shell.technician")} nav={nav}>
+      <AppShell
+        greetingPrimary={greetingPrimary}
+        greetingSecondary={greetingSecondary}
+        userRoleLabel={userRoleLabel}
+        nav={nav}
+      >
         {children}
       </AppShell>
     </ProtectedShell>

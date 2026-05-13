@@ -2,6 +2,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { ProtectedShell } from "@/components/layout/ProtectedShell";
 import { PORTAL_NAV } from "@/constants/navigation";
 import { auth } from "@/lib/auth";
+import { buildShellTopbarCopy } from "@/lib/shell-greeting";
 import { getTranslator, normalizeLocale } from "@/lib/i18n";
 
 export default async function PortalLayout({ children }) {
@@ -13,10 +14,20 @@ export default async function PortalLayout({ children }) {
     icon,
     label: t(labelKey),
   }));
+  const { greetingPrimary, greetingSecondary, userRoleLabel } = buildShellTopbarCopy(
+    t,
+    session?.user ?? null,
+    locale,
+  );
 
   return (
     <ProtectedShell>
-      <AppShell title={t("shell.portal")} nav={nav}>
+      <AppShell
+        greetingPrimary={greetingPrimary}
+        greetingSecondary={greetingSecondary}
+        userRoleLabel={userRoleLabel}
+        nav={nav}
+      >
         {children}
       </AppShell>
     </ProtectedShell>
