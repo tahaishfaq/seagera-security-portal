@@ -5,6 +5,7 @@ import { Sidebar } from "@/components/layout/Sidebar";
 import { Topbar } from "@/components/layout/Topbar";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { Toaster } from "@/components/ui/sonner";
+import { getActiveNavHref } from "@/lib/nav-active";
 
 /**
  * @param {{
@@ -17,6 +18,9 @@ import { Toaster } from "@/components/ui/sonner";
  */
 export function AppShell({ greetingPrimary, greetingSecondary, userRoleLabel, nav, children }) {
   const pathname = usePathname() ?? "";
+  const activeHref = getActiveNavHref(pathname, nav);
+  const activeItem = nav.find((item) => item.href === activeHref) ?? null;
+  const pageTitle = activeItem?.label ?? greetingPrimary;
   const mobileNav = nav.map(({ href, label }) => ({ href, label }));
   return (
     <div className="flex h-dvh max-h-dvh min-h-0 w-full overflow-hidden bg-muted">
@@ -24,7 +28,7 @@ export function AppShell({ greetingPrimary, greetingSecondary, userRoleLabel, na
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-card">
         <MobileNav nav={mobileNav} />
         <Topbar
-          greetingPrimary={greetingPrimary}
+          greetingPrimary={pageTitle}
           greetingSecondary={greetingSecondary}
           userRoleLabel={userRoleLabel}
         />

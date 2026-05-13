@@ -2,6 +2,7 @@
 
 import { AngleDoubleLeftOutlined, AngleDoubleRightOutlined } from "@lineiconshq/free-icons";
 import { AppLineicon } from "@/components/icons/AppLineicon";
+import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { SeageraLogo } from "@/components/brand/SeageraLogo";
 import { NavIcon } from "@/components/layout/nav-icons";
@@ -24,58 +25,39 @@ export function Sidebar({ nav, pathname = "" }) {
   const collapsed = !sidebarOpen;
 
   return (
-    <aside
-      className={cn(
-        "hidden h-full min-h-0 shrink-0 flex-col border-r border-border/80 bg-muted transition-[width] duration-200 ease-out md:flex",
-        collapsed ? "w-18" : "w-64",
-      )}
+    <motion.aside
+      initial={false}
+      animate={{ width: collapsed ? 72 : 256 }}
+      transition={{ type: "spring", stiffness: 360, damping: 32, mass: 0.75 }}
+      className="relative hidden h-full min-h-0 shrink-0 flex-col border-r border-border/80 bg-muted md:flex"
     >
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className="absolute right-0 top-10 z-20 h-8 w-8 translate-x-1/2 -translate-y-1/2 rounded-full border border-border/80 bg-card text-muted-foreground shadow-sm hover:bg-muted hover:text-foreground"
+        aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+        onClick={() => setSidebarOpen(collapsed)}
+      >
+        <AppLineicon icon={collapsed ? AngleDoubleRightOutlined : AngleDoubleLeftOutlined} size={15} />
+      </Button>
       <div
         className={cn(
-          "flex shrink-0 border-b border-border/80",
+          "flex h-20 shrink-0 border-b border-border/80",
           collapsed
-            ? "min-h-16 flex-col items-center justify-center gap-2 py-2"
-            : "h-16 flex-row items-center justify-between gap-1 px-3",
+            ? "items-center justify-center py-2"
+            : "items-center justify-center px-3 py-2",
         )}
       >
         <Link
           href="/"
           className={cn(
-            "flex min-w-0 items-center rounded-xl py-1.5 transition-colors hover:bg-card/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:ring-offset-2 focus-visible:ring-offset-muted",
-            collapsed ? "justify-center px-1" : "gap-2.5 pl-1 pr-2",
+            "flex min-w-0 flex-col items-center justify-center rounded-xl px-2 py-1 transition-colors hover:bg-card/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:ring-offset-2 focus-visible:ring-offset-muted",
           )}
           title={BRAND.name}
         >
-          <SeageraLogo width={36} height={36} className="h-9 w-9 shrink-0 object-contain" />
-          {!collapsed ? (
-            <span className="truncate text-[15px] font-semibold leading-[1.4] tracking-tight text-foreground">
-              {BRAND.name}
-            </span>
-          ) : null}
+          <SeageraLogo width={100} height={100} className="size-40 shrink-0 object-contain" />
         </Link>
-        {collapsed ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8 shrink-0 rounded-lg text-muted-foreground hover:bg-card/60 hover:text-foreground"
-            aria-label="Expand sidebar"
-            onClick={() => setSidebarOpen(true)}
-          >
-            <AppLineicon icon={AngleDoubleRightOutlined} size={16} />
-          </Button>
-        ) : (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="h-9 w-9 shrink-0 rounded-lg text-muted-foreground hover:bg-card/60 hover:text-foreground"
-            aria-label="Collapse sidebar"
-            onClick={() => setSidebarOpen(false)}
-          >
-            <AppLineicon icon={AngleDoubleLeftOutlined} size={18} />
-          </Button>
-        )}
       </div>
       <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-y-contain p-2">
         {nav.map((item) => {
@@ -92,11 +74,23 @@ export function Sidebar({ nav, pathname = "" }) {
               )}
             >
               <NavIcon name={item.icon} className="h-5 w-5 shrink-0 opacity-90" />
-              {!collapsed ? <span className="truncate">{item.label}</span> : null}
+              <AnimatePresence initial={false}>
+                {!collapsed ? (
+                  <motion.span
+                    initial={{ opacity: 0, x: -6 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -6 }}
+                    transition={{ duration: 0.14, ease: "easeOut" }}
+                    className="truncate"
+                  >
+                    {item.label}
+                  </motion.span>
+                ) : null}
+              </AnimatePresence>
             </Link>
           );
         })}
       </nav>
-    </aside>
+    </motion.aside>
   );
 }

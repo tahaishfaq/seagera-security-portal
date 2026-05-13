@@ -2,6 +2,7 @@
 
 import { Bell1Outlined, ExitOutlined, Gear1Outlined } from "@lineiconshq/free-icons";
 import { AppLineicon } from "@/components/icons/AppLineicon";
+import { GlobalLanguageSwitcher } from "@/components/common/GlobalLanguageSwitcher";
 import { formatDistanceToNow } from "date-fns";
 import { ChevronDown, Search } from "lucide-react";
 import Link from "next/link";
@@ -63,14 +64,20 @@ export function ShellTopbarActions({ userRoleLabel = "" }) {
 
   return (
     <div className="flex items-center gap-1 sm:gap-1.5">
+      <GlobalLanguageSwitcher
+        locale={user.locale ?? "en"}
+        mode="session"
+        className="hidden sm:flex"
+      />
+
       <Button
         type="button"
         variant="ghost"
         size="icon"
-        className="h-9 w-9 shrink-0 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+        className="h-10 w-10 shrink-0 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
         aria-label="Search"
       >
-        <Search className="h-[1.125rem] w-[1.125rem]" strokeWidth={2} />
+        <Search className="h-5 w-5" strokeWidth={2.1} />
       </Button>
 
       <Popover>
@@ -79,10 +86,10 @@ export function ShellTopbarActions({ userRoleLabel = "" }) {
             type="button"
             variant="ghost"
             size="icon"
-            className="relative h-9 w-9 shrink-0 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="relative h-10 w-10 shrink-0 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
             aria-label="Notifications"
           >
-            <AppLineicon icon={Bell1Outlined} size={20} />
+            <AppLineicon icon={Bell1Outlined} size={22} />
             {unreadCount > 0 ? (
               <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white tabular-nums">
                 {unreadCount > 9 ? "9+" : unreadCount}

@@ -1,20 +1,6 @@
 import Link from "next/link";
 import { format } from "date-fns";
-import {
-  AlertTriangle,
-  ArrowRight,
-  Calendar,
-  ClipboardList,
-  FileSignature,
-  FileStack,
-  FolderOpen,
-  Inbox,
-  Lightbulb,
-  Target,
-  Ticket,
-  Users,
-  Zap,
-} from "lucide-react";
+import { AlertTriangle, ArrowRight, Eye, FileStack, Zap } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,10 +10,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { AdminDashboardCharts } from "@/components/admin/AdminDashboardCharts";
-import { formatLeadStatus } from "@/lib/lead-display";
-import { formatTicketStatus } from "@/lib/ticket-display";
 import { cn } from "@/lib/utils";
 
 /**
@@ -91,28 +75,22 @@ function TimelineRowLink({ row, children }) {
 }
 
 /**
- * @param {{ label: string; count: number; max: number; barClass?: string }} props
- */
-function DistributionRow({ label, count, max, barClass = "bg-primary" }) {
-  const pct = max > 0 ? Math.round((count / max) * 100) : 0;
-  return (
-    <div className="space-y-1">
-      <div className="flex items-center justify-between gap-2 text-sm">
-        <span className="min-w-0 truncate text-muted-foreground">{label}</span>
-        <span className="shrink-0 tabular-nums font-medium text-foreground">{count}</span>
-      </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-        <div className={cn("h-full rounded-full transition-all", barClass)} style={{ width: `${pct}%` }} />
-      </div>
-    </div>
-  );
-}
-
-/**
  * @param {{
  *   data: {
- *     range: { presetDays: number; fromYmd: string; toYmd: string; label: string };
+ *     range: {
+ *       presetDays: number;
+ *       fromYmd: string;
+ *       toYmd: string;
+ *       label: string;
+ *       comparisonLabel: string;
+ *     };
  *     stats: Record<string, number>;
+ *     periodComparison: {
+ *       openTicketsPct: number;
+ *       totalLeadsPct: number;
+ *       scheduledVisitsPct: number;
+ *       activeCustomersPct: number;
+ *     };
  *     chartSeries: { date: string; label: string; tickets: number; leads: number; serviceReports: number }[];
  *     ticketsBreakdown: { status: string; count: number }[];
  *     leadsBreakdown: { status: string; count: number }[];
@@ -133,106 +111,85 @@ function DistributionRow({ label, count, max, barClass = "bg-primary" }) {
  * }} props
  */
 export function AdminDashboardView({ data }) {
-  const { range, stats, chartSeries, ticketsBreakdown, leadsBreakdown, recentActivity } = data;
-  const maxTicket = Math.max(1, ...ticketsBreakdown.map((r) => r.count));
-  const maxLead = Math.max(1, ...leadsBreakdown.map((r) => r.count));
+  const { range, stats, periodComparison, chartSeries, ticketsBreakdown, leadsBreakdown, recentActivity } = data;
 
   const hasAlerts =
     stats.ticketsEscalated > 0 || stats.ticketsUrgentOpen > 0 || stats.inboxUnread > 0 || stats.contractsAwaitingSignature > 0;
 
   const kpiCards = [
     {
-      title: "Open tickets",
+      title: "Open Tickets",
       value: stats.ticketsOpen,
-      hint: `${stats.ticketsTotalAll} in database · ${stats.ticketsCreatedInPeriod} created in window`,
+      help: "Currently open tickets across all priorities.",
+      periodValue: periodComparison.openTicketsPct,
       href: "/admin/tickets",
-      icon: Ticket,
-      accent: "text-sky-600 dark:text-sky-400",
     },
     {
-      title: "Pipeline leads",
+      title: "Total Leads",
       value: stats.leadsOpen,
-      hint: `${stats.leadsTotalAll} in database · ${stats.leadsCreatedInPeriod} created in window`,
+      help: "Leads still in pipeline (not won/lost/do-not-contact).",
+      periodValue: periodComparison.totalLeadsPct,
       href: "/admin/leads",
-      icon: Target,
-      accent: "text-violet-600 dark:text-violet-400",
     },
     {
-      title: "Bookings (visits in window)",
+      title: "Scheduled Visits",
       value: stats.bookingsVisitsInPeriod,
-      hint: "Scheduled or confirmed visits with on-site date in window",
+      help: "Scheduled or confirmed visits in the selected period.",
+      periodValue: periodComparison.scheduledVisitsPct,
       href: "/admin/bookings",
-      icon: Calendar,
-      accent: "text-emerald-600 dark:text-emerald-400",
     },
     {
-      title: "Active customers",
+      title: "Active Customers",
       value: stats.customersActive,
-      hint: `${stats.customersCreatedInPeriod} new orgs in window · ${stats.customersTotalAll} total orgs`,
+      help: "Customers currently marked ACTIVE.",
+      periodValue: periodComparison.activeCustomersPct,
       href: "/admin/customers",
-      icon: Users,
-      accent: "text-amber-600 dark:text-amber-400",
     },
   ];
 
-  const moduleTiles = [
-    {
-      title: "Service reports",
-      value: stats.serviceReportsInPeriod,
-      description: "Created in reporting window",
-      href: "/admin/service-reports",
-      icon: ClipboardList,
-    },
-    {
-      title: "Documents",
-      value: stats.documentsInPeriod,
-      description: "Uploaded in reporting window",
-      href: "/admin/documents",
-      icon: FolderOpen,
-    },
-    {
-      title: "Contracts",
-      value: stats.contractsCreatedInPeriod,
-      description: `${stats.contractsAwaitingSignature} awaiting signature (all) · ${stats.contractsSignedInPeriod} signed in window`,
-      href: "/admin/contracts",
-      icon: FileSignature,
-    },
-    {
-      title: "Inbox",
-      value: stats.inboxUnread,
-      description:
-        stats.inboxUnread > 0
-          ? `Unread now · ${stats.inboxMessagesInPeriod} messages received in window`
-          : `${stats.inboxMessagesInPeriod} messages received in window`,
-      href: "/admin/inbox",
-      icon: Inbox,
-    },
-    {
-      title: "Staff (admin + tech)",
-      value: stats.staffCount,
-      description: "Users who can operate tickets & bookings",
-      href: "/admin/settings",
-      icon: Users,
-    },
-  ];
+  /**
+   * @param {number} value
+   */
+  const formatPct = (value) => {
+    const sign = value > 0 ? "+" : "";
+    return `${sign}${value.toFixed(1)}%`;
+  };
 
   return (
     <div className="space-y-10">
       <section>
-        <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-muted-foreground">Key performance</h2>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {kpiCards.map((k) => {
-            const Icon = k.icon;
+            const positive = k.periodValue >= 0;
+            const chipClass = positive
+              ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+              : "bg-rose-500/10 text-rose-600 dark:text-rose-400";
             return (
               <Link key={k.href} href={k.href} className="block transition-opacity hover:opacity-95">
-                <Card className="h-full overflow-hidden border-border shadow-sm transition-shadow hover:shadow-md">
-                  <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
-                    <CardDescription>{k.title}</CardDescription>
-                    <Icon className={cn("h-5 w-5 shrink-0", k.accent)} aria-hidden />
+                <Card className="h-full overflow-hidden rounded-2xl border-border/80 bg-card shadow-sm transition-shadow hover:shadow-md">
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardDescription className="text-[13px] font-medium text-foreground/95">{k.title}</CardDescription>
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span className="inline-flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground hover:bg-muted/70">
+                            <Eye className="h-4 w-4 shrink-0" aria-hidden />
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent sideOffset={8}>
+                          <p>{k.help}</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
                   </CardHeader>
-                  <CardContent>
-                    <p className="text-3xl font-semibold tabular-nums tracking-tight text-foreground">{k.value}</p>
-                    <p className="mt-2 text-xs text-muted-foreground">{k.hint}</p>
+                  <CardContent className="flex items-end justify-between gap-2">
+                    <p className="text-[3rem] font-semibold tabular-nums tracking-tight text-foreground">{k.value}</p>
+                    <div className="flex items-center gap-2">
+                      <span className={cn("rounded-xl px-3 py-1.5 text-sm font-medium", chipClass)}>
+                        {formatPct(k.periodValue)}
+                      </span>
+                      <span className="text-sm text-muted-foreground">vs {range.comparisonLabel}</span>
+                    </div>
                   </CardContent>
                 </Card>
               </Link>
@@ -287,74 +244,7 @@ export function AdminDashboardView({ data }) {
       ) : null}
 
       <section className="grid gap-6 lg:grid-cols-5">
-        <div className="space-y-6 lg:col-span-3">
-          <div className="grid gap-6 md:grid-cols-2">
-            <Card className="border-border shadow-sm">
-              <CardHeader>
-                <CardTitle className="text-base">Tickets by status</CardTitle>
-                <CardDescription>Among tickets created in the reporting window</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {ticketsBreakdown.map((row) => (
-                  <DistributionRow
-                    key={row.status}
-                    label={formatTicketStatus(row.status)}
-                    count={row.count}
-                    max={maxTicket}
-                    barClass={row.status === "ESCALATED_TO_ADMIN" ? "bg-destructive" : "bg-primary"}
-                  />
-                ))}
-              </CardContent>
-            </Card>
-            <Card className="border-border shadow-sm">
-              <CardHeader>
-                <CardTitle className="text-base">Leads by status</CardTitle>
-                <CardDescription>Among leads created in the reporting window</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {leadsBreakdown.map((row) => (
-                  <DistributionRow
-                    key={row.status}
-                    label={formatLeadStatus(row.status)}
-                    count={row.count}
-                    max={maxLead}
-                    barClass={
-                      row.status === "WON"
-                        ? "bg-emerald-600"
-                        : row.status === "LOST" || row.status === "DO_NOT_CONTACT"
-                          ? "bg-muted-foreground/50"
-                          : "bg-violet-600"
-                    }
-                  />
-                ))}
-              </CardContent>
-            </Card>
-          </div>
-
-          <div>
-            <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-muted-foreground">Workspace modules</h2>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {moduleTiles.map((tile) => {
-                const Icon = tile.icon;
-                return (
-                  <Link key={tile.href} href={tile.href} className="block transition-opacity hover:opacity-95">
-                    <Card className="h-full border-border shadow-sm transition-shadow hover:shadow-md">
-                      <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
-                        <CardDescription>{tile.title}</CardDescription>
-                        <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-                      </CardHeader>
-                      <CardContent>
-                        <p className="text-2xl font-semibold tabular-nums text-foreground">{tile.value}</p>
-                        <p className="mt-2 text-sm text-muted-foreground">{tile.description}</p>
-                      </CardContent>
-                    </Card>
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
+        <div className="space-y-6 lg:col-span-3" />
         <div className="lg:col-span-2">
           <Card className="h-full border-border shadow-sm">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -391,62 +281,6 @@ export function AdminDashboardView({ data }) {
             </CardContent>
           </Card>
         </div>
-      </section>
-
-      <section>
-        <Card className="border-border shadow-sm">
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <Lightbulb className="h-5 w-5 text-amber-500" aria-hidden />
-              <CardTitle className="text-base">Suggested dashboard additions</CardTitle>
-            </div>
-            <CardDescription>
-              Useful next widgets when you extend analytics — each maps to product data you already model or can add
-              incrementally.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-6 md:grid-cols-2">
-            <div>
-              <p className="text-sm font-medium text-foreground">Operations & SLA</p>
-              <ul className="mt-2 list-inside list-disc space-y-1.5 text-sm text-muted-foreground">
-                <li>First-response and resolution time per ticket priority (needs reply timestamps).</li>
-                <li>Technician workload: open assigned tickets + bookings this week.</li>
-                <li>Overdue bookings / missed service windows (rules on Booking dates).</li>
-              </ul>
-            </div>
-            <div>
-              <p className="text-sm font-medium text-foreground">Revenue & CRM</p>
-              <ul className="mt-2 list-inside list-disc space-y-1.5 text-sm text-muted-foreground">
-                <li>Lead conversion rate and average days in stage (won/lost from Lead status history).</li>
-                <li>Contract funnel: draft → sent → signed with aging buckets.</li>
-                <li>Customer health: active vs suspended, next service due in 30 days.</li>
-              </ul>
-            </div>
-            <div>
-              <p className="text-sm font-medium text-foreground">Communications</p>
-              <ul className="mt-2 list-inside list-disc space-y-1.5 text-sm text-muted-foreground">
-                <li>Inbox triage queue with mailbox filters and quick “create ticket” actions.</li>
-                <li>Volume chart: tickets created vs closed by week (simple bar from aggregates).</li>
-              </ul>
-            </div>
-            <div>
-              <p className="text-sm font-medium text-foreground">Compliance & audit</p>
-              <ul className="mt-2 list-inside list-disc space-y-1.5 text-sm text-muted-foreground">
-                <li>Recent audit log / admin actions (if you surface AuditLog to UI).</li>
-                <li>Document expirations or contract renewals when you add those fields.</li>
-              </ul>
-            </div>
-            <Separator className="md:col-span-2" />
-            <p className="text-xs text-muted-foreground md:col-span-2">
-              <span className="font-medium text-foreground">Charts:</span> this page uses{" "}
-              <a href="https://recharts.org" className="text-primary underline-offset-4 hover:underline">
-                Recharts
-              </a>{" "}
-              for time series and status bars; keep chart config in a dedicated client module so you can swap the
-              implementation later without touching data loaders.
-            </p>
-          </CardContent>
-        </Card>
       </section>
     </div>
   );
